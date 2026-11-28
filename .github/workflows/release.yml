@@ -13,9 +13,11 @@ permissions:
 
 jobs:
   # PyPI never accepts the same version twice, so a tag that does not match the
-  # crate version stops the release before anything is built
+  # crate version stops the release before anything is built. Forks skip this
+  # job, and with it every job after it, so they never build or upload
   check-version:
     name: Check tag matches crate version
+    if: github.repository == 'VanillaMeow/fleaspring'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout ref
