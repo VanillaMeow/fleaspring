@@ -1,0 +1,30 @@
+[package]
+name = "fleaspring"
+version = "0.1.0"
+edition = "2024"
+description = "Closed-form damped spring motion, with optional Python bindings"
+license-file = "LICENSE"
+repository = "https://github.com/VanillaMeow/fleaspring"
+readme = "README.md"
+keywords = ["spring", "animation", "physics", "easing"]
+categories = ["mathematics", "gui"]
+# The crate only needs the Rust sources. maturin adds the Python package to
+# its sdist on its own
+include = ["/src", "/LICENSE", "/README.md"]
+
+[features]
+python = ["dep:pyo3", "pyo3/abi3-py315"]
+
+[dependencies]
+pyo3 = { version = "0.29.2", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[lints.clippy]
+unwrap_used = "warn"
+# Functions with more than one statement end in an explicit return
+needless_return = "allow"

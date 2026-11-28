@@ -1,0 +1,82 @@
+name: Release
+
+# Pushing a `vX.Y.Z` tag builds the distributions, uploads them to PyPI and
+# attaches them to a GitHub release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  # PyPI never accepts the same version twice, so a tag that does not match the
+  # crate version stops the release before anything is built
+  check-version:
+    name: Check tag matches crate version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ref
+        uses: actions/checkout@v7
+
+      - name: Compare versions
+        run: |
+          crate_version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          if [ "v$crate_version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match Cargo.toml version $crate_version" >&2
+            exit 1
+          fi
+
+  build:
+    name: Build
+    needs: check-version
+    uses: ./.github/workflows/build.yml
+
+  pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    # Must match the environment in the trusted publisher set up on PyPI
+    environment:
+      name: pypi
+      url: https://pypi.org/project/fleaspring/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+          # Wheels are zip files; keep them as they are
+          skip-decompress: true
+
+      # Trusted publishing: PyPI accepts this workflow's OIDC token, so no API
+      # token is stored in the repository
+      - name: Upload to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Publish GitHub release
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+          # Wheels are zip files; keep them as they are
+          skip-decompress: true
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: fleaspring ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*
+          fail_on_unmatched_files: true

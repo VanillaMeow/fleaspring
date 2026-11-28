@@ -1,0 +1,161 @@
+[build-system]
+requires = ['maturin>=1.9,<2']
+build-backend = 'maturin'
+
+[project]
+name = 'fleaspring'
+dynamic = ['version']
+description = 'Closed-form damped spring motion, with optional Python bindings'
+readme = 'README.md'
+requires-python = '>=3.15'
+license-files = ['LICENSE']
+authors = [{ name = 'VanillaMeow', email = 'leah.catgirlnyah@gmail.com' }]
+
+[project.urls]
+Repository = 'https://github.com/VanillaMeow/fleaspring'
+Issues = 'https://github.com/VanillaMeow/fleaspring/issues'
+
+[dependency-groups]
+dev = ["pyright>=1.1.414", "ruff>=0.17.6"]
+
+[tool.uv]
+cache-keys = [
+    { file = 'pyproject.toml' },
+    { file = 'Cargo.toml' },
+    { file = 'Cargo.lock' },
+    { file = 'src/**/*.rs' },
+]
+
+[tool.maturin]
+python-source = 'python'
+module-name = 'fleaspring._native'
+features = ['python']
+profile = 'release'
+locked = true
+
+[tool.pyright]
+pythonVersion = '3.15'
+typeCheckingMode = 'strict'
+extraPaths = ['python']
+include = ['python', 'tests']
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+force-exclude = true
+
+[tool.ruff.lint]
+preview = true
+select = ["ALL"]
+ignore = [
+    # Handled by Ruff format
+    "line-too-long",
+    "blank-line-with-whitespace",
+    "too-many-blank-lines",
+    "missing-trailing-comma",
+    "bad-quotes-inline-string",
+    "extraneous-parentheses",
+
+    # Documentation and type annotations
+    "D",  # Not needed here
+    "DOC",
+    "any-type",
+    "missing-return-type-special-method",
+    "missing-return-type-public-function",
+    "missing-return-type-private-function",
+
+    # Imports and package structure
+    "implicit-namespace-package",  # Package lookup can make this annoying
+    "useless-import-alias",  # Pyright requires some `as` imports
+    # "typing-only-first-party-import",  # False positives with Pydantic
+    # "typing-only-third-party-import",  # False positives with Pydantic
+    # "typing-only-standard-library-import",  # False positives with Pydantic
+
+    # Function and class design
+    "no-self-use",  # Can easily break code
+    "boolean-type-hint-positional-argument",
+    "boolean-default-value-positional-argument",
+    "too-many-arguments",
+    "too-many-public-methods",
+
+    # Complexity and control flow
+    "complex-structure",
+    "too-many-branches",
+    "too-many-locals",
+    "too-many-statements",
+    "magic-value-comparison",  # I hate this rule
+    "implicit-return-value",
+
+    # Exceptions
+    "suppressible-exception",
+    "raise-vanilla-args",  # Over-eager rule
+    "raise-within-try",  # Unrealistic rule
+    # "raw-string-in-exception",  # Fine for libs like discord.py
+
+    # Async code
+    "unused-async",  # Can easily break code
+    "async-function-with-timeout",
+
+    # Logging and console output
+    "print",
+    "logging-f-string",  # I hate this rule
+
+    # Subprocess security
+    "suspicious-subprocess-import",
+    "subprocess-popen-with-shell-equals-true",
+    "subprocess-without-shell-equals-true",
+
+    # Source and repository hygiene
+    "ERA",  # Keep commented-out code
+    "missing-todo-link",
+    "line-contains-todo",
+    "missing-copyright-notice",
+    "shebang-missing-executable-file",
+    "ambiguous-unicode-character-string",
+    "unsorted-dunder-all",  # Public export order is a tested compatibility contract
+    "unsorted-dunder-slots",  # Slot order is a tested compatibility contract
+
+    # Data models and library-specific rules
+    "function-call-in-dataclass-default-argument",
+    "pandas-use-of-dot-values",  # Not a pandas codebase
+]
+unfixable = [
+    "ERA",  # Don't delete commented-out code
+    "line-too-long",  # Ruff format handles line length
+]
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = true
+combine-as-imports = true
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Python 3.15 lazy imports defer loading with full typing and PyInstaller visibility
+"importlib.import_module".msg = "Use a module-level `lazy import` unless the module name is built at runtime"
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.flake8-pytest-style]
+fixture-parentheses = false
+mark-parentheses = false
+parametrize-names-type = "csv"
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = "single"
+
+[tool.ruff.lint.per-file-ignores]
+# The stub stands in for a compiled module, so editors only find docs here
+'python/fleaspring/_native.pyi' = ['docstring-in-stub']
+'tests/**' = [
+    'pytest-unittest-assertion',
+    'pytest-unittest-raises-assertion',
+]  # The test suite uses unittest
